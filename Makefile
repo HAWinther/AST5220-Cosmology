@@ -15,7 +15,7 @@ LIBS = -L/mn/stornext/u3/hansw/winther/local/lib -lgsl -lgslcblas
 OPTIONS = 
 
 # Add bounds checking
-# OPTIONS += -D_GLIBCXX_DEBUG   # bounds checking: useful for debugging, but makes the code several times slower
+OPTIONS += -D_GLIBCXX_DEBUG   # bounds checking: keep on while developing; comment out (make clean) for long MCMC/fit runs, it makes the code a few times slower
 
 # Show warnings if atempting to evaluate a spline out of bounds
 OPTIONS += -D_SPLINE_WARNINGS_ON
