@@ -81,6 +81,14 @@ class RecombinationHistory{
     double Xe_of_x(double x) const;
     double ne_of_x(double x) const;
     double get_Yp() const;
+
+    // Derived quantities (Milestone II). Define x_star and x_drag WITHOUT the
+    // reionization contribution to tau, i.e. tau(x) - tau(z=50) = 1 (see the milestone page)
+    double get_x_star() const;      // tau = 1   (last scattering)
+    double get_x_drag() const;      // tau_b = 1 (drag epoch)
+    double get_rs_star() const;     // sound horizon s(x_star) in meters
+    double get_rd() const;          // sound horizon s(x_drag) in meters
+    double get_theta_star() const;  // r_s / D_M(z_star)  (radians)
 };
 
 #endif

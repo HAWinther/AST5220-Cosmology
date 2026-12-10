@@ -109,6 +109,13 @@ class PowerSpectrum {
     // Get P(k,x) for a given x in units of (Mpc)^3
     double get_matter_power_spectrum(const double x, const double k_mpc) const;
 
+    // sigma_R: rms matter fluctuation in spheres of radius R_mpc (Mpc). sigma8: R = 8/h Mpc
+    double get_sigma_R(const double x, const double R_mpc) const;
+
+    // Recompute Cell for new (A_s, n_s) from the stored transfer functions
+    // Theta_ell(k), without solving anything again (needed for the fits in Milestone IV)
+    void compute_cells_from_transfer(double A_s_new, double n_s_new);
+
     // Get the quantities we have computed
     double get_cell_TT(const double ell) const;
     double get_cell_TE(const double ell) const;

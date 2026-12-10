@@ -1,0 +1,8 @@
+# SDSS DR16 consensus BAO+RSD f*sigma8 (www.sdss4.org/science/final-bao-and-rsd-measurements), diagonal errors
+# z_eff fsigma8 err
+0.15 0.53 0.16
+0.38 0.497 0.045
+0.51 0.459 0.038
+0.70 0.473 0.041
+0.85 0.315 0.095
+1.48 0.462 0.045

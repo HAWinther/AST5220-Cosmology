@@ -106,6 +106,17 @@ class ODESolver{
         ODEFunctionJacobian & jacobian = *no_jacobian_ptr
         );
 
+    // Solve a STIFF system with an implicit method (GSL msbdf). The Jacobian is computed
+    // numerically by finite differences, so you only provide dydx as for solve().
+    // Use this for the full perturbation system after tight coupling: the Phi' equation contains
+    // -(ck/Hp)^2 Phi/3, which makes explicit Runge-Kutta steppers take ~ (Hp/ck)^2 sized steps
+    // (cost per k-mode growing as k^2). With this the cost is roughly independent of k.
+    void solve_stiff(
+        ODEFunction & ode_equation,
+        Vector& xarr,
+        Vector& yinitial,
+        double rel_eps = 1e-7);
+
     void set_verbose(bool onoff);
     void set_accuracy(const double hstart, const double abserr, const double relerr);
 

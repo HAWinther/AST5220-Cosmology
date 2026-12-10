@@ -92,6 +92,11 @@ void Perturbations::integrate_perturbations(){
     };
 
     // Integrate from x_end_tight -> x_end
+    // NB: this system is stiff for large k (see ODESolver::solve_stiff). Use
+    //   ODESolver ode_full(1e-4, 1e-8, 1e-8);
+    //   ode_full.solve_stiff(dydx_full, x_array_full, y_full_ini);
+    // instead of ode_full.solve(...). It gives the same answer and is ~10x faster at k ~ 0.3/Mpc
+    // (and ~100x at k ~ 1/Mpc, which you need for sigma8).
     // ...
     // ...
     // ...

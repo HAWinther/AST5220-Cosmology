@@ -1,4 +1,5 @@
 #include "ODESolver.h"
+#include <algorithm>
 
 const char *ODE_ERROR = "Error in the ODE routines\n";
 
@@ -185,3 +186,30 @@ void ODESolver::set_accuracy(const double h, const double a, const double r){
   relerr = r;
 }
 
+
+//====================================================
+// Implicit (BDF) solve with a finite-difference Jacobian
+//====================================================
+void ODESolver::solve_stiff(
+    ODEFunction & ode_equation,
+    Vector& xarr,
+    Vector& yinitial,
+    double rel_eps){
+  const int n = yinitial.size();
+  ODEFunctionJacobian jacobian = [&](double x, const double *y, double *dfdy, double *dfdt){
+    Vector f0(n), f1(n), yy(y, y+n);
+    ode_equation(x, y, f0.data());
+    for(int j = 0; j < n; j++){
+      const double hj = rel_eps * std::max(std::fabs(y[j]), 1e-8);
+      yy[j] = y[j] + hj;
+      ode_equation(x, yy.data(), f1.data());
+      yy[j] = y[j];
+      for(int i = 0; i < n; i++) dfdy[i*n+j] = (f1[i] - f0[i]) / hj;
+    }
+    const double hx = rel_eps * std::max(std::fabs(x), 1.0);
+    ode_equation(x + hx, y, f1.data());
+    for(int i = 0; i < n; i++) dfdt[i] = (f1[i] - f0[i]) / hx;
+    return GSL_SUCCESS;
+  };
+  solve(ode_equation, xarr, yinitial, gsl_odeiv2_step_msbdf, jacobian);
+}

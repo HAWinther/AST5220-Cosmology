@@ -295,6 +295,38 @@ double RecombinationHistory::ne_of_x(double x) const{
   return 0.0;
 }
 
+//====================================================
+// Derived quantities (Milestone II)
+//====================================================
+
+double RecombinationHistory::get_x_star() const{
+  //=============================================================================
+  // TODO: Find x where tau - tau(z=50) = 1, e.g. by bisection on your tau spline
+  //=============================================================================
+  return 0.0;
+}
+double RecombinationHistory::get_x_drag() const{
+  //=============================================================================
+  // TODO: Find x where tau_b - tau_b(z=50) = 1 (solve the ODE for tau_b together with tau)
+  //=============================================================================
+  return 0.0;
+}
+double RecombinationHistory::get_rs_star() const{
+  //=============================================================================
+  // TODO: Return s(x_star) from your sound-horizon spline (in meters)
+  //=============================================================================
+  return 0.0;
+}
+double RecombinationHistory::get_rd() const{
+  //=============================================================================
+  // TODO: Return s(x_drag) from your sound-horizon spline (in meters)
+  //=============================================================================
+  return 0.0;
+}
+double RecombinationHistory::get_theta_star() const{
+  return get_rs_star() / cosmo->get_transverse_comoving_distance_of_x(get_x_star());
+}
+
 double RecombinationHistory::get_Yp() const{
   return Yp;
 }

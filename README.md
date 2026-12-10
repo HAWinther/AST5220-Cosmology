@@ -20,7 +20,19 @@ All relevant information about the project and the different milestones can be f
 
 Compile the code running [ make ]. If you want to compile this on your computer you need to install the [GSL library](ftp://ftp.gnu.org/gnu/gsl/) first. See below for instructions if you haven't installed a library lik this before.
 
-The code runs from Main.cpp and then proceeds to go through the different milestones one by one untill we have the CMB power spectra in the end. If you get it compiled then run it as [ ./cmb ]. It will crash with "Error: Spline eta has not been created". That is fine, it's one of your task to implement this. 
+The code runs from src/Main.cpp, with one function per milestone. Run it as [ ./cmb 1 ] for Milestone I, [ ./cmb 2 ] for Milestone II and so on. Optional extra arguments set the number of MCMC steps per chain and the number of chains: [ ./cmb 1 500 1 ] is a quick test run. Before you have implemented anything it will crash with "Error: Spline eta has not been created". That is fine, it's one of your tasks to implement this.
+
+# Fitting to data (new in 2026)
+
+From Milestone I on you will use your code to fit cosmological parameters to real data. Everything you need for this is supplied, so you can concentrate on the physics:
+
+* src/Likelihood.h: the likelihoods (chi2) for Pantheon+ supernovae, DESI DR2 BAO, cosmic chronometers, f sigma8 from redshift-space distortions, and binned Planck TT with a lensing correction, plus a Metropolis MCMC sampler (run\_mcmc). You do not need to change this file, but read it together with "Fitting a model to data" on the Milestone I page.
+* src/Main.cpp: all the fits asked for on the milestone pages, already set up. They work as soon as the functions they call in your classes are implemented (H\_of\_x and get\_transverse\_comoving\_distance\_of\_x for Milestone I, get\_rd and get\_theta\_star for Milestone II, and so on). The places where you have to add something are marked TODO.
+* data/: the data files (see the header of each file and the milestone pages).
+* analyse\_chains.py: reads the chains in chains/ and prints the best fit, means, 68% intervals, the Gelman-Rubin convergence test and the effective number of samples, and makes a triangle plot. Example: [ python3 analyse\_chains.py chains/chain\_SN\_*.txt --plot triangle\_SN.png ]
+* src/ODESolver.h: a new method solve\_stiff, used exactly like solve. Use it for the perturbations after tight coupling in Milestone III (see the comment in Perturbations.cpp).
+
+The Pantheon+ covariance (data/PantheonPlusSH0ES\_STAT+SYS.cov) is 33 MB and takes a few seconds to read and invert; this happens once at the start of a run.
 
 See Examples.cpp - and run the examples as [ make examples; ./examples ; ] - for examples on how to make splines, solve ODEs and the functionality of the stuff supplied with this template.
 

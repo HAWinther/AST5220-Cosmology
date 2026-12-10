@@ -191,6 +191,25 @@ double BackgroundCosmology::get_comoving_distance_of_x(double x) const{
   return 0.0;
 }
 
+double BackgroundCosmology::get_transverse_comoving_distance_of_x(double x) const{
+  //=============================================================================
+  // TODO: Implement D_M = r(chi): chi for OmegaK = 0, and the sinh/sin
+  // expressions on the milestone page for OmegaK > 0 and OmegaK < 0.
+  // This is the distance used by the supernova and BAO likelihoods.
+  //=============================================================================
+  //...
+
+  return 0.0;
+}
+double BackgroundCosmology::get_angular_distance_of_x(double x) const{
+  //=============================================================================
+  // TODO: Implement d_A = a * r
+  //=============================================================================
+  //...
+
+  return 0.0;
+}
+
 double BackgroundCosmology::eta_of_x(double x) const{
   return eta_of_x_spline(x);
 }

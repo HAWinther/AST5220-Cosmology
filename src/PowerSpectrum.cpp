@@ -202,6 +202,23 @@ double PowerSpectrum::primordial_power_spectrum(const double k) const{
 // P(k) in units of (Mpc)^3
 //====================================================
 
+double PowerSpectrum::get_sigma_R(const double x, const double R_mpc) const{
+  //=============================================================================
+  // TODO: sigma_R^2 = Int k^3 P(k)/(2 pi^2) W(kR)^2 dk/k, W(y) = 3(sin y - y cos y)/y^3
+  // NB: P(k) must be computed to k of a few /Mpc for this to converge
+  //=============================================================================
+  return 0.0;
+}
+
+void PowerSpectrum::compute_cells_from_transfer(double A_s_new, double n_s_new){
+  //=============================================================================
+  // TODO: store Theta_ell(k) in solve() (e.g. as a Vector2D or splines) and redo
+  // only the final Cell integral here with the new A_s and n_s
+  //=============================================================================
+  A_s = A_s_new;
+  n_s = n_s_new;
+}
+
 double PowerSpectrum::get_matter_power_spectrum(const double x, const double k_mpc) const{
   double pofk = 0.0;
 

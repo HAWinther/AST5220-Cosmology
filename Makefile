@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 
 # Set compiler (use =c++17 if you have this availiable)
-CC = g++ -std=c++11 
+CC = g++ -std=c++17 
 
 # Paths to GSL library
 INC  = -I/mn/stornext/u3/hansw/winther/local/include
@@ -15,7 +15,7 @@ LIBS = -L/mn/stornext/u3/hansw/winther/local/lib -lgsl -lgslcblas
 OPTIONS = 
 
 # Add bounds checking
-OPTIONS += -D_GLIBCXX_DEBUG
+# OPTIONS += -D_GLIBCXX_DEBUG   # bounds checking: useful for debugging, but makes the code several times slower
 
 # Show warnings if atempting to evaluate a spline out of bounds
 OPTIONS += -D_SPLINE_WARNINGS_ON
@@ -41,7 +41,7 @@ all: $(TARGETS)
 OBJS = Main.o Utils.o BackgroundCosmology.o RecombinationHistory.o Perturbations.o PowerSpectrum.o Spline.o ODESolver.o
 
 # DEPENDENCIES
-Main.o                  : BackgroundCosmology.h RecombinationHistory.h Perturbations.h PowerSpectrum.h
+Main.o                  : BackgroundCosmology.h RecombinationHistory.h Perturbations.h PowerSpectrum.h Likelihood.h
 Spline.o                : Spline.h
 ODESolver.o             : ODESolver.h
 Utils.o                 : Utils.h Spline.h ODESolver.h
@@ -56,6 +56,7 @@ examples: Examples.o Utils.o Spline.o ODESolver.o
 
 cmb: $(OBJS)
 	${CC} -o $@ $^ $C $(INC) $(LIBS)
+	@mkdir -p chains
 
 %.o: %.cpp
 	${CC}  -c -o $@ $< $C $(INC) 
