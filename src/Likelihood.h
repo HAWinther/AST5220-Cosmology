@@ -29,7 +29,9 @@
 #include <gsl/gsl_linalg.h>
 #include <gsl/gsl_matrix.h>
 
-// Invert symmetric positive definite matrix (in-place on a flat row-major vector)
+// Invert a symmetric positive definite matrix (a covariance matrix) stored as a flat
+// row-major vector: element (i,j) is C[i*n+j]. Uses a Cholesky decomposition (GSL),
+// which only works if C is positive definite, i.e. a valid covariance matrix.
 inline Vector invert_spd(const Vector &C, int n){
   gsl_matrix *m = gsl_matrix_alloc(n,n);
   for(int i=0;i<n;i++) for(int j=0;j<n;j++) gsl_matrix_set(m,i,j,C[i*n+j]);
@@ -42,21 +44,29 @@ inline Vector invert_spd(const Vector &C, int n){
 }
 
 //------------------------------------------------------------------------------------
+// Pantheon+ supernovae. For each SN we read the redshift zHD (corrected for our motion
+// and peculiar velocities; used for the distance), the heliocentric redshift zHEL (used
+// in the (1+z) factor of the luminosity distance) and the apparent magnitude mb.
+// The model is mb = M + 5 log10(dL/Mpc) + 25 where M is the (unknown) absolute magnitude.
 struct SupernovaData {
   Vector zHD, zHEL, mb;
   Vector Cinv; int n = 0;
   double C_sum = 0.0;  // 1^T C^-1 1
   Vector Cinv_1;       // C^-1 1
+  // zmin = 0.01: SNe closer than this are left out because their redshifts are dominated
+  // by peculiar velocities (a few hundred km/s compared to cz < 3000 km/s)
   void read(std::string datafile, std::string covfile, double zmin = 0.01){
     std::ifstream fp(datafile); if(!fp) throw std::runtime_error("cannot open "+datafile);
-    std::string line; std::getline(fp,line);
-    std::vector<int> keep; int row = 0;
+    std::string line; std::getline(fp,line);   // the first line is a header
+    std::vector<int> keep; int row = 0;          // rows of the full file that we keep
     while(std::getline(fp,line)){
       std::istringstream ss(line); std::string cid; int ids; double zhd,zhderr,zcmb,zcmberr,zhel,zhelerr,m;
       ss >> cid >> ids >> zhd >> zhderr >> zcmb >> zcmberr >> zhel >> zhelerr >> m;
       if(zhd > zmin){ keep.push_back(row); zHD.push_back(zhd); zHEL.push_back(zhel); mb.push_back(m); }
       row++;
     }
+    // The covariance file starts with N (number of SNe) followed by the N x N matrix.
+    // We keep the rows/columns of the SNe that passed the zmin cut.
     std::ifstream fc(covfile); int N; fc >> N; if(N!=row) throw std::runtime_error("cov size mismatch");
     Vector C(N*(size_t)N); for(auto &c : C) fc >> c;
     n = keep.size();
@@ -68,13 +78,18 @@ struct SupernovaData {
     std::cout << "Pantheon+: using " << n << " of " << N << " SNe (zHD > " << zmin << ")\n";
   }
   // chi2 marginalised over M (and hence also over H0):  chi2 = A - B^2/C
+  // with d = mb - 5 log10(dL/Mpc) - 25 (the residual without M), A = d^T C^-1 d,
+  // B = 1^T C^-1 d and C = 1^T C^-1 1. This is chi2 minimised over a constant offset
+  // M, which is the same as integrating over M with a flat prior (up to a constant).
+  // Since dL is proportional to 1/H0, H0 only shifts the offset as well, so SNe
+  // alone do not constrain h.
   double chi2(const BackgroundCosmology &cosmo) const {
     Vector d(n);
     for(int i=0;i<n;i++){
       double x = -log(1.0+zHD[i]);
       double DM = cosmo.get_transverse_comoving_distance_of_x(x) / Constants.Mpc;
       double dL = (1.0+zHEL[i]) * DM;   // note: (1+z_hel), D_M evaluated at z_HD
-      d[i] = mb[i] - (5.0*log10(dL) + 25.0);
+      d[i] = mb[i] - (5.0*log10(dL) + 25.0);   // distance modulus with dL in Mpc: 5 log10(dL/10pc) = 5 log10(dL/Mpc) + 25
     }
     double A=0, B=0;
     for(int i=0;i<n;i++){
@@ -87,6 +102,12 @@ struct SupernovaData {
 };
 
 //------------------------------------------------------------------------------------
+// DESI DR2 BAO. Each line of the mean file is: z  value  type, where type says which
+// distance is measured in units of the sound horizon r_d:
+//   DM_over_rs : transverse comoving distance D_M(z)/r_d
+//   DH_over_rs : Hubble distance D_H(z)/r_d = c/(H(z) r_d)
+//   DV_over_rs : angle-averaged distance D_V/r_d = (z D_M^2 D_H)^(1/3)/r_d
+// The covariance file holds the full n x n covariance matrix.
 struct BAOData {
   Vector z; std::vector<std::string> type; Vector val; Vector Cinv; int n=0;
   void read(std::string meanfile, std::string covfile){
@@ -107,7 +128,7 @@ struct BAOData {
     for(int i=0;i<n;i++){
       double x = -log(1.0+z[i]);
       double DM = cosmo.get_transverse_comoving_distance_of_x(x)/Constants.Mpc;
-      double DH = Constants.c/cosmo.H_of_x(x)/Constants.Mpc;
+      double DH = Constants.c/cosmo.H_of_x(x)/Constants.Mpc;   // Hubble distance c/H(z) in Mpc
       double th;
       if(type[i]=="DM_over_rs") th = DM/rd_Mpc;
       else if(type[i]=="DH_over_rs") th = DH/rd_Mpc;
@@ -121,6 +142,9 @@ struct BAOData {
 };
 
 //------------------------------------------------------------------------------------
+// Cosmic chronometers: H(z) measured from the age difference of passively evolving
+// galaxies. File: z, H in km/s/Mpc, error in km/s/Mpc (comma or space separated).
+// The errors are treated as uncorrelated.
 struct ChronometerData {
   Vector z, H, err;
   void read(std::string file){
@@ -136,7 +160,8 @@ struct ChronometerData {
   double chi2(const BackgroundCosmology &cosmo) const {
     double c2=0;
     for(size_t i=0;i<z.size();i++){
-      double Hth = cosmo.H_of_x(-log(1+z[i])) / (1e3/Constants.Mpc); // km/s/Mpc
+      // H_of_x is in SI units (1/s); dividing by (1 km/s)/Mpc = 1e3/Mpc gives km/s/Mpc
+      double Hth = cosmo.H_of_x(-log(1+z[i])) / (1e3/Constants.Mpc);
       c2 += pow((Hth-H[i])/err[i],2);
     }
     return c2;
@@ -185,6 +210,7 @@ struct PlanckTTData {
       if(line.empty() || line[0]=='#') continue;
       std::istringstream ss(line); double l,d,em,ep; ss>>l>>d>>em>>ep;
       if(l < lmin || l > lmax) continue;
+      // The file gives asymmetric errors (minus, plus); we use their average
       ell.push_back(l); D.push_back(d); err.push_back(0.5*(em+ep));
     }
     Vector l, r;
@@ -229,7 +255,9 @@ inline Vector run_mcmc(Chi2Function chi2f, Vector p0, Vector sigma0, Vector pmin
     int nsteps, std::string outfile, unsigned seed = 1234, std::vector<std::string> names = {}){
   const int d = p0.size();
   std::mt19937 gen(seed); std::normal_distribution<double> nd(0,1); std::uniform_real_distribution<double> ud(0,1);
-  // Proposal: L L^T = Sigma (start diagonal)
+  // Proposal: a step is q = p + L g with g a vector of standard normal numbers, so
+  // the steps have covariance Sigma = L L^T. We start with a diagonal Sigma with
+  // the step sizes sigma0 on the diagonal.
   Vector L(d*d,0.0); for(int i=0;i<d;i++) L[i*d+i]=sigma0[i];
   auto in_prior = [&](const Vector &p){ for(int i=0;i<d;i++) if(p[i]<pmin[i]||p[i]>pmax[i]) return false; return true; };
   Vector p = p0; double c = chi2f(p);
@@ -244,21 +272,30 @@ inline Vector run_mcmc(Chi2Function chi2f, Vector p0, Vector sigma0, Vector pmin
     for(int i=0;i<d;i++){ q[i]=p[i]; for(int j=0;j<=i;j++) q[i]+=L[i*d+j]*g[j]; }
     if(in_prior(q)){
       double cq = chi2f(q);
+      // Metropolis rule: always accept a better point; accept a worse one with probability
+      // L(q)/L(p) = exp(-(chi2_q - chi2_p)/2). Points outside the prior are always rejected.
       if(std::isfinite(cq) && (cq < c || ud(gen) < exp(-0.5*(cq-c)))){ p=q; c=cq; nacc++; }
     }
     if(c < cbest){ cbest=c; best=p; }
     fp << c; for(int i=0;i<d;i++) fp << " " << p[i]; fp << "\n";
     hist.push_back(p);
-    // Adapt proposal every 1000 steps during the first half
+    // Adapt the proposal every 1000 steps during the first half of the chain (burn-in):
+    // estimate the covariance of the parameters from the later half of the steps so far
+    // and use it (scaled, see below) as the new proposal covariance. After the first half
+    // the proposal is frozen, so the second half is a proper Markov chain: use only the
+    // second half of the chain for your results.
     if(step < nsteps/2 && (step+1)%1000==0){
       int start = hist.size()/2;  // use the later half of history
       Vector mean(d,0.0), S(d*d,0.0); int m = hist.size()-start;
       for(int k=start;k<(int)hist.size();k++) for(int i=0;i<d;i++) mean[i]+=hist[k][i]/m;
       for(int k=start;k<(int)hist.size();k++) for(int i=0;i<d;i++) for(int j=0;j<d;j++)
         S[i*d+j] += (hist[k][i]-mean[i])*(hist[k][j]-mean[j])/(m-1);
+      // 2.38^2/d is the optimal scaling of a Gaussian proposal for a Gaussian posterior in
+      // d dimensions (Gelman, Roberts & Gilks 1996); it gives an acceptance rate of about 0.23-0.44
       double f = 2.38*2.38/d;
       for(auto &s : S) s *= f;
-      // Cholesky (fallback: keep old proposal)
+      // Cholesky decomposition S = L L^T. The 1e-12 on the diagonal guards against a
+      // singular S (e.g. a parameter that has not moved yet); if it still fails we keep the old proposal
       gsl_matrix *M = gsl_matrix_alloc(d,d);
       for(int i=0;i<d;i++) for(int j=0;j<d;j++) gsl_matrix_set(M,i,j,S[i*d+j]+ (i==j ? 1e-12 : 0));
       gsl_set_error_handler_off();
@@ -266,6 +303,7 @@ inline Vector run_mcmc(Chi2Function chi2f, Vector p0, Vector sigma0, Vector pmin
         for(int i=0;i<d;i++) for(int j=0;j<d;j++) L[i*d+j] = (j<=i) ? gsl_matrix_get(M,i,j) : 0.0;
       gsl_matrix_free(M);
     }
+    // Print progress ten times per chain
     if((step+1) % (nsteps/10 > 0 ? nsteps/10 : 1) == 0)
       std::cout << "  " << outfile << ": step " << step+1 << " / " << nsteps << " acceptance so far " << double(nacc)/(step+1) << "\n" << std::flush;
   }

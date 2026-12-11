@@ -30,6 +30,15 @@ See Examples.cpp - and run the examples as [ make examples; ./examples ; ] - for
 
 For the last milestone you need to compute spherical bessel functions (see the function j\_ell(n, x) in Utils.cpp). There are several options for this: if you have a C++17 compiler (use -std=c++17 instead of c++11 in the Makefile) then you can use std::sph\_bessel(n, x) from the C++ standard library. Otherwise the GSL library provides a function gsl\_sf\_bessel\_jl(n, x) for this that we use in the template. This implementation has problems with underflow for small x and large n, but we correct this using known asymptotical expressions. The last option is to use another library like for example the [Complex Bessel](https://github.com/joeydumont/complex_bessel) library.
 
+# Milestone V (optional, new in 2026): non-linear structure formation
+
+An optional, ungraded milestone for after the course: a particle-mesh N-body code seeded with your own linear P(k), halo finding, the halo mass function vs Press-Schechter and Sheth-Tormen, halofit, and a fit of sigma8 and OmegaM to the CCCP X-ray cluster counts. See the Milestone V page on the website.
+
+* src/HaloMassFunction.{h,cpp}, src/Halofit.{h,cpp}: used by [ ./cmb 5 ] (no extra libraries needed). [ ./cmb 5 0 ] skips the cluster fit.
+* src/NBody.{h,cpp}, src/NBodyMain.cpp: the N-body code. It is a separate program built with [ make nbody ] and is the only part of the project that needs [FFTW](https://www.fftw.org/) ([ brew install fftw ] or [ sudo apt install libfftw3-dev ]). Plain [ make ] does not need FFTW.
+* data/cccp\_lowz\_clusters.txt, data/cccp\_lowz\_volume.txt: the cluster sample and its survey volume.
+* plot\_milestone5.py: makes all the figures, e.g. [ python3 plot\_milestone5.py --sims output --L 500 --npart 256 ]
+
 # How to install GSL
 
 On a Mac the easiest is [ brew install gsl ], on Linux use your package manager (e.g. [ sudo apt install libgsl-dev ]). On Windows we recommend using WSL (Windows Subsystem for Linux) and then following the Linux instructions. You can also install it directly from source as follows:
